@@ -144,7 +144,10 @@ img,svg{max-width:100%;display:block}
 .plinth.duo{background:#fff;display:flex;align-items:center;justify-content:center;gap:2%;padding:0 3%}
 .plinth.duo .half{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:center;justify-content:center}
 .plinth.duo img.photo{width:100%;height:auto;aspect-ratio:1/1;max-height:none;object-fit:contain}
-.price s,.label .p s,.setpart s,.hero-feat .p s{color:var(--grey);font-weight:400;margin-right:6px}
+.salebar{background:#b3261e;color:#fff;text-align:center;font-size:14px;font-weight:600;letter-spacing:.02em;padding:10px 16px}
+.salebar a{color:#fff;text-decoration:underline}
+.salenote{color:#b3261e;margin:-20px 0 24px}
+.buybar .p s,.price s,.label .p s,.setpart s,.hero-feat .p s{color:var(--grey);font-weight:400;margin-right:6px}
 .item .lp s{display:block;color:var(--grey);font-size:12px}
 .item .lp .sub{display:block;margin:2px 0 0;font-size:11px}
 .setpart{margin-bottom:6px}
@@ -398,6 +401,7 @@ footer .check a{color:rgba(255,255,255,.75)}
   </nav>
 </header>
 
+<div class="salebar" id="salebar" hidden></div>
 <main id="main" tabindex="-1"></main>
 
 <footer>
@@ -598,9 +602,9 @@ function renderCart() {
   $("#subtotal").textContent = money(sub);
   const linesEl = $("#lines"), su = setAlloc(cart, find);
   linesEl.innerHTML = cart.length ? cart.map((l, i) => {
-    const p = find(l.id), lt = lineTotal(l, su[i]), full = p.price * l.qty;
+    const p = find(l.id), lt = lineTotal(l, su[i]), full = (p.was ?? p.price) * l.qty;
     return `<div class="item"><a class="print" href="#/p/${p.id}" data-close>${art(p)}</a><div><h3>${esc(p.name)}</h3><div class="sub">${esc(p.colorName)}, size ${esc(l.size)}${l.qty > 1 ? ` &times; ${l.qty}` : ""}</div>
-      <button class="rm" data-rm="${i}">Remove</button></div><div class="lp">${lt < full ? `<s>${money(full)}</s>${money(lt)}<span class="sub">Set price</span>` : money(full)}</div></div>`;
+      <button class="rm" data-rm="${i}">Remove</button></div><div class="lp">${lt < full ? `<s>${money(full)}</s>${money(lt)}<span class="sub">${su[i] ? "Set price" : esc(p.sale ? p.sale.name : "")}</span>` : money(full)}</div></div>`;
   }).join("") : `<div class="empty"><p>Your bag is empty.</p><a class="btn quiet" href="#/" data-close>Continue shopping</a></div>`;
   fixLinks(linesEl);
 }
@@ -746,7 +750,8 @@ function refCode(p) {
 }
 function totalAvail(p) { return p.stock ? p.sizes.reduce((a, s) => a + Math.max(0, avail(p, s)), 0) : null; }
 function metaText(p) { return esc(p.colorName); }
-function priceText(p) { return isGone(p) ? '<span class="dot" aria-hidden="true"></span>Gone' : money(p.price); }
+const wasPrice = p => p.was != null && p.was > p.price ? `<s>${money(p.was)}</s>` : "";
+function priceText(p) { return isGone(p) ? '<span class="dot" aria-hidden="true"></span>Gone' : wasPrice(p) + money(p.price); }
 function work(p, i = 0) {
   const back = p.imageBack, gone = isGone(p), left = totalAvail(p);
   const low = !gone && left != null && left <= 5;
@@ -764,7 +769,7 @@ function setGroups() {
   return g;
 }
 const shortName = p => p.name.split(" ").pop();
-const setFull = ps => ps.reduce((a, p) => a + p.price, 0);
+const setFull = ps => ps.reduce((a, p) => a + (p.was ?? p.price), 0);
 const setTotal = ps => ps.reduce((a, p) => a + (p.setPrice ?? p.price), 0);
 const setPriceHtml = ps => setTotal(ps) < setFull(ps) ? `<s>${money(setFull(ps))}</s>${money(setTotal(ps))}` : money(setTotal(ps));
 const setVisual = ps => ps[0].setCover
@@ -945,13 +950,13 @@ function product(id) {
         ${p.badge ? `<p class="pchip">${esc(p.badge)}</p>` : ""}
         <h1>${esc(p.name)}</h1>
         <dl class="facts"><dt>Colour</dt><dd>${esc(p.colorName)}</dd>${p.details[0] ? `<dt>Material</dt><dd>${esc(p.details[0])}</dd>` : ""}<dt>Ref</dt><dd>${refCode(p)}</dd></dl>
-        <p class="price">${gone ? '<span class="dot" aria-hidden="true"></span>Gone' : money(p.price)}</p>
+        <p class="price">${gone ? '<span class="dot" aria-hidden="true"></span>Gone' : wasPrice(p) + money(p.price)}</p>${p.sale && !gone ? `<p class="small salenote">${esc(p.sale.name)}: ${p.sale.percent}% off, today only.</p>` : ""}
         ${(() => { const t = totalAvail(p); return !gone && t != null && t <= 5 ? `<p class="stockline">Only ${t} left across all sizes</p>` : ""; })()}
         ${gone ? `<button class="btn quiet wide" data-signup>Tell me if it comes back</button><p class="small"></p>` : `
         <div class="lbl"><span id="sizeLbl">${one ? "One size" : "Size"}</span>${one ? "" : '<a href="#/info/size">Size guide</a>'}</div>
         <div class="sizes" role="group" aria-labelledby="sizeLbl">${p.sizes.map(s => `<button data-size="${esc(s)}" aria-pressed="${one}" ${avail(p, s) <= 0 ? "disabled aria-label='" + esc(s) + ", sold out'" : ""}>${esc(s)}</button>`).join("")}</div>
         <button class="btn wide" id="addBtn">${one ? "Add to bag" : "Choose a size"}</button>
-        <div class="buybar" id="buybar" aria-hidden="true"><div class="p">${money(p.price)}</div><button class="btn" id="barBtn" tabindex="-1">${one ? "Add to bag" : "Choose a size"}</button></div>
+        <div class="buybar" id="buybar" aria-hidden="true"><div class="p">${wasPrice(p)}${money(p.price)}</div><button class="btn" id="barBtn" tabindex="-1">${one ? "Add to bag" : "Choose a size"}</button></div>
         <p class="left" id="left" aria-live="polite">${one && avail(p, p.sizes[0]) <= 5 ? `Only ${avail(p, p.sizes[0])} left` : ""}</p>
         <p class="small">Free standard shipping over ${money(CONFIG.freeShippingOver)}. Ships in 2 to 4 business days.</p>`}
         <div class="about"><p>${esc(p.description)}</p></div>
@@ -1389,6 +1394,7 @@ if (matchMedia("(hover:hover) and (pointer:fine)").matches && !matchMedia("(pref
   loadAnalytics();
   try {
     CATALOG = window.__CATALOG__ || await fetch("/api/products").then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => fetch("/products.json", { cache: "no-cache" }).then(r => r.json()));
+    { const s = CATALOG.find(p => p.sale); const bar = $("#salebar"); if (s && bar) { bar.innerHTML = `${esc(s.sale.name)}: ${s.sale.percent}% off all clothing, today only. <a href="#/shop">Shop the sale</a>`; bar.hidden = false; fixLinks(bar); } }
   } catch { CATALOG = []; $("#main").innerHTML = `<div class="nf"><h1>The shop couldn't load</h1><p>Refresh the page to try again.</p></div>`; return; }
   if (!PREVIEW) {
     const live = fetch("/api/stock").then(r => r.ok ? r.json() : null).then(d => { if (d && d.products && Object.keys(d.products).length) STOCK = d.products; }).catch(() => {});

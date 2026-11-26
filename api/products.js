@@ -3,5 +3,5 @@
 const { getCatalog } = require("./_lib");
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=300");
-  res.status(200).json(await getCatalog());
+  res.status(200).json(await getCatalog({ sale: true }));
 };

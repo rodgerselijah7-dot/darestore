@@ -29,7 +29,7 @@ module.exports = async (req, res) => {
   const limited = await rateLimit(`checkout:${clientIp(req)}`, 20, 600); // 20 checkout attempts per 10 minutes per IP
   if (!limited.ok) return res.status(429).json({ error: "Too many checkout attempts. Wait a few minutes and try again." });
 
-  const catalog = await getCatalog(); // hidden products are left out, so they can't be bought
+  const catalog = await getCatalog({ sale: true }); // hidden products are left out; sale prices apply while a sale is running
   const find = id => catalog.find(p => p.id === id);
   const body = await readJson(req);
   const raw = Array.isArray(body.items) ? body.items.slice(0, 25) : [];
@@ -76,7 +76,7 @@ module.exports = async (req, res) => {
     const session = await stripe("POST", "checkout/sessions", {
       mode: "payment",
       line_items: charged.map(l => ({ quantity: l.qty, price_data: { currency: "usd", unit_amount: Math.round(l.unit * 100), product_data: {
-        name: `${l.p.name} (${l.p.colorName}, ${l.size})${l.set ? ", set price" : ""}`,
+        name: `${l.p.name} (${l.p.colorName}, ${l.size})${l.set ? ", set price" : ""}${l.p.sale ? `, ${l.p.sale.name}` : ""}`,
         images: l.p.image ? [new URL(l.p.image, origin).href] : undefined,
         metadata: { product_id: l.p.id, size: l.size } } } })),
       shipping_options: [free ? rate(RATES.standard, 0, "Free standard shipping") : rate(RATES.standard, RATES.standard.cents), rate(RATES.express, RATES.express.cents)],

@@ -20,13 +20,36 @@ async function redis(...cmd) {
    Until then (or if Redis is down) the store uses products.json. Hidden products stay in the
    catalog (so old orders and stock still line up) but aren't shown or sold. */
 const CAT_KEY = "catalog";
-async function getCatalog({ all = false } = {}) {
+/* ---------- timed sale ----------
+   Applies only while now is between start and end. Storefront and checkout read prices through
+   getCatalog({ sale: true }); the admin page never does, so saved prices stay the regular ones. */
+const SALE = {
+  name: "Thanksgiving Sale",
+  percent: 25,
+  start: "2026-11-26T00:00:00-06:00",  // midnight Thanksgiving, Central time
+  end: "2026-11-27T00:00:00-06:00",    // midnight Thursday night
+  categories: ["tops", "hoodies", "bottoms"], // clothing only, not accessories
+};
+const saleActive = (now = Date.now()) => now >= Date.parse(SALE.start) && now < Date.parse(SALE.end);
+const off = n => Math.round(n * (100 - SALE.percent)) / 100;
+function applySale(list) {
+  if (!saleActive()) return list;
+  return list.map(p => {
+    if (!SALE.categories.includes(p.category)) return p;
+    const q = { ...p, was: p.price, price: off(p.price), sale: { name: SALE.name, percent: SALE.percent, ends: SALE.end } };
+    if (p.setPrice != null) q.setPrice = off(p.setPrice);
+    return q;
+  });
+}
+
+async function getCatalog({ all = false, sale = false } = {}) {
   let list = BASE_CATALOG;
   if (hasRedis()) {
     try { const raw = await redis("GET", CAT_KEY); if (raw) list = JSON.parse(raw); }
     catch (e) { console.error("catalog read failed, using products.json", e); }
   }
-  return all ? list : list.filter(p => !p.hidden);
+  list = all ? list : list.filter(p => !p.hidden);
+  return sale ? applySale(list) : list;
 }
 async function saveCatalog(list) {
   const prev = await redis("GET", CAT_KEY);
@@ -165,4 +188,4 @@ async function rateLimit(key, limit, windowSeconds) {
   return { ok: n <= limit, remaining: Math.max(0, limit - n) };
 }
 
-module.exports = { storeImage, IMG_TYPES, BASE_CATALOG, getCatalog, saveCatalog, find, SITE, hasRedis, readJson, redis, stockTable, reserve, release, packRes, unpackRes, stripe, verifyStripe, sendEmail, readRaw, readJson, refOf, clientIp, rateLimit };
+module.exports = { SALE, saleActive, storeImage, IMG_TYPES, BASE_CATALOG, getCatalog, saveCatalog, find, SITE, hasRedis, readJson, redis, stockTable, reserve, release, packRes, unpackRes, stripe, verifyStripe, sendEmail, readRaw, readJson, refOf, clientIp, rateLimit };

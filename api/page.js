@@ -9,7 +9,7 @@ const INFO = { shipping: "Shipping", returns: "Returns & exchanges", size: "Size
 const CATS = { tops: "Tops", hoodies: "Hoodies", bottoms: "Bottoms", accessories: "Accessories" };
 
 module.exports = async (req, res) => {
-  const catalog = await getCatalog();
+  const catalog = await getCatalog({ sale: true });
   const find = id => catalog.find(p => p.id === id);
   TEMPLATE = TEMPLATE || fs.readFileSync(path.join(process.cwd(), "app.html"), "utf8");
   const origin = (process.env.SITE_URL || `https://${req.headers.host}`).replace(/\/$/, "");
