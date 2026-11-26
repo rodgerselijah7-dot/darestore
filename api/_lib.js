@@ -24,10 +24,10 @@ const CAT_KEY = "catalog";
    Applies only while now is between start and end. Storefront and checkout read prices through
    getCatalog({ sale: true }); the admin page never does, so saved prices stay the regular ones. */
 const SALE = {
-  name: "Thanksgiving Sale",
+  name: "Thanksgiving & Black Friday Sale",
   percent: 25,
   start: "2026-11-26T00:00:00-06:00",  // midnight Thanksgiving, Central time
-  end: "2026-11-27T00:00:00-06:00",    // midnight Thursday night
+  end: "2026-11-28T00:00:00-06:00",    // midnight Friday night (end of Black Friday)
   categories: ["tops", "hoodies", "bottoms"], // clothing only, not accessories
 };
 const saleActive = (now = Date.now()) => now >= Date.parse(SALE.start) && now < Date.parse(SALE.end);

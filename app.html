@@ -950,7 +950,7 @@ function product(id) {
         ${p.badge ? `<p class="pchip">${esc(p.badge)}</p>` : ""}
         <h1>${esc(p.name)}</h1>
         <dl class="facts"><dt>Colour</dt><dd>${esc(p.colorName)}</dd>${p.details[0] ? `<dt>Material</dt><dd>${esc(p.details[0])}</dd>` : ""}<dt>Ref</dt><dd>${refCode(p)}</dd></dl>
-        <p class="price">${gone ? '<span class="dot" aria-hidden="true"></span>Gone' : wasPrice(p) + money(p.price)}</p>${p.sale && !gone ? `<p class="small salenote">${esc(p.sale.name)}: ${p.sale.percent}% off, today only.</p>` : ""}
+        <p class="price">${gone ? '<span class="dot" aria-hidden="true"></span>Gone' : wasPrice(p) + money(p.price)}</p>${p.sale && !gone ? `<p class="small salenote">${esc(p.sale.name)}: ${p.sale.percent}% off through Black Friday.</p>` : ""}
         ${(() => { const t = totalAvail(p); return !gone && t != null && t <= 5 ? `<p class="stockline">Only ${t} left across all sizes</p>` : ""; })()}
         ${gone ? `<button class="btn quiet wide" data-signup>Tell me if it comes back</button><p class="small"></p>` : `
         <div class="lbl"><span id="sizeLbl">${one ? "One size" : "Size"}</span>${one ? "" : '<a href="#/info/size">Size guide</a>'}</div>
@@ -1394,7 +1394,7 @@ if (matchMedia("(hover:hover) and (pointer:fine)").matches && !matchMedia("(pref
   loadAnalytics();
   try {
     CATALOG = window.__CATALOG__ || await fetch("/api/products").then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => fetch("/products.json", { cache: "no-cache" }).then(r => r.json()));
-    { const s = CATALOG.find(p => p.sale); const bar = $("#salebar"); if (s && bar) { bar.innerHTML = `${esc(s.sale.name)}: ${s.sale.percent}% off all clothing, today only. <a href="#/shop">Shop the sale</a>`; bar.hidden = false; fixLinks(bar); } }
+    { const s = CATALOG.find(p => p.sale); const bar = $("#salebar"); if (s && bar) { bar.innerHTML = `${esc(s.sale.name)}: ${s.sale.percent}% off all clothing through Black Friday. <a href="#/shop">Shop the sale</a>`; bar.hidden = false; fixLinks(bar); } }
   } catch { CATALOG = []; $("#main").innerHTML = `<div class="nf"><h1>The shop couldn't load</h1><p>Refresh the page to try again.</p></div>`; return; }
   if (!PREVIEW) {
     const live = fetch("/api/stock").then(r => r.ok ? r.json() : null).then(d => { if (d && d.products && Object.keys(d.products).length) STOCK = d.products; }).catch(() => {});
