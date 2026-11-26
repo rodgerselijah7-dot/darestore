@@ -1394,7 +1394,11 @@ if (matchMedia("(hover:hover) and (pointer:fine)").matches && !matchMedia("(pref
   loadAnalytics();
   try {
     CATALOG = window.__CATALOG__ || await fetch("/api/products").then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => fetch("/products.json", { cache: "no-cache" }).then(r => r.json()));
-    { const s = CATALOG.find(p => p.sale); const bar = $("#salebar"); if (s && bar) { bar.innerHTML = `${esc(s.sale.name)}: ${s.sale.percent}% off all clothing through Black Friday. <a href="#/shop">Shop the sale</a>`; bar.hidden = false; fixLinks(bar); } }
+    { const s = CATALOG.find(p => p.sale), up = window.__SALE__, bar = $("#salebar");
+      if (bar && s) { bar.innerHTML = `${esc(s.sale.name)}: ${s.sale.percent}% off all clothing through Black Friday. <a href="#/shop">Shop the sale</a>`; bar.hidden = false; fixLinks(bar); }
+      else if (bar && up && Date.now() < Date.parse(up.start)) { // teaser before the sale starts; prices stay regular until then
+        const day = new Date(up.start).toLocaleDateString("en-US", { weekday: "long", timeZone: "America/Chicago" });
+        bar.innerHTML = `${esc(up.name)} starts ${day} at midnight: ${up.percent}% off all clothing. <a href="#/shop">Pick your pieces</a>`; bar.hidden = false; fixLinks(bar); } }
   } catch { CATALOG = []; $("#main").innerHTML = `<div class="nf"><h1>The shop couldn't load</h1><p>Refresh the page to try again.</p></div>`; return; }
   if (!PREVIEW) {
     const live = fetch("/api/stock").then(r => r.ok ? r.json() : null).then(d => { if (d && d.products && Object.keys(d.products).length) STOCK = d.products; }).catch(() => {});

@@ -2,7 +2,7 @@
 // so products show up properly in Google and in link previews (iMessage, Instagram, X).
 const fs = require("fs");
 const path = require("path");
-const { getCatalog } = require("./_lib");
+const { getCatalog, SALE } = require("./_lib");
 let TEMPLATE;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const INFO = { shipping: "Shipping", returns: "Returns & exchanges", size: "Size guide", faq: "FAQ", contact: "Contact", privacy: "Privacy", terms: "Terms" };
@@ -56,7 +56,7 @@ module.exports = async (req, res) => {
 <meta property="og:image" content="${esc(image)}">
 <meta name="twitter:card" content="summary_large_image">${r === "success" || r === "order" ? '\n<meta name="robots" content="noindex">' : ""}${ld ? `\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
   // the live product list, so the storefront doesn't need a second request (and shows admin edits)
-  const data = `\n<script>window.__CATALOG__=${JSON.stringify(catalog).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")}</script>`;
+  const data = `\n<script>window.__CATALOG__=${JSON.stringify(catalog).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")}${Date.now() < Date.parse(SALE.end) ? `;window.__SALE__=${JSON.stringify({ name: SALE.name, percent: SALE.percent, start: SALE.start, end: SALE.end })}` : ""}</script>`;
   const html = TEMPLATE.replace(/<!--META-->[\s\S]*?<!--\/META-->/, `<!--META-->${meta}${data}<!--/META-->`);
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=600");
