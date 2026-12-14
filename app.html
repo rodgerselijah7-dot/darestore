@@ -1164,7 +1164,7 @@ function render() {
   else if (a === "success") { html = successPage(); title = "Order confirmed"; }
   else if (a === "cart") { html = home(); setTimeout(openCart, 100); }
   else { html = notFound(); title = "Page not found"; }
-  document.title = title ? `${title} | DARE` : "DARE";
+  if (!FIRST || PREVIEW) document.title = title ? `${title} | DARE` : "DARE"; // first load keeps the server's SEO title
   document.body.dataset.page = !a ? "home" : a === "p" || a === "set" ? "product" : a === "shop" ? "shop" : a === "about" ? "about" : "other";
   OBSERVERS.forEach(o => o.disconnect()); OBSERVERS = [];
   LAST_PATH = curPath(); CUR_PIECE = a === "p" ? b : null;

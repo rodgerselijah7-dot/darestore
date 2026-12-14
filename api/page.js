@@ -19,6 +19,8 @@ const INFO_DESC = {
   terms: "Terms for using the DARE site and placing an order."
 };
 const CATS = { tops: "Tops", hoodies: "Hoodies", bottoms: "Bottoms", accessories: "Accessories" };
+const CAT_TITLE = { tops: "Graphic Tees, Tanks & Tops", hoodies: "Hoodies, Crewnecks & Jackets", bottoms: "Shorts, Joggers & Bottoms", accessories: "Beanies, Ski Masks & Accessories" };
+const INFO_TITLE = { shipping: "Shipping Info: Free US Shipping Over $100", returns: "Returns & Exchanges: 14-Day Returns", size: "Size Guide: Tees, Hoodies & Pants Measurements", faq: "FAQ: Orders, Restocks, Payments & Shipping", contact: "Contact Us: Orders, Wholesale & Collabs", privacy: "Privacy Policy: How We Use Your Information", terms: "Terms of Service: Orders, SMS & Returns" };
 const CAT_DESC = {
   tops: "Shop DARE tops: graphic tees, tanks and sets. Small-run streetwear from Fort Worth, Texas.",
   hoodies: "Shop DARE hoodies, crewnecks and jackets. Small-run streetwear from Fort Worth, Texas.",
@@ -26,6 +28,14 @@ const CAT_DESC = {
   accessories: "Shop DARE accessories: beanies, ski masks and more. Small-run pieces from Fort Worth, Texas."
 };
 const SITE_DESC = "DARE — Desired Ambitions Requires Execution. Clothing for people who act on what they want.";
+// Fit a description into Google's 150-160 character snippet: trim long text at a word, add useful facts to short text.
+function fitDesc(main, extras = []) {
+  let d = String(main).trim();
+  if (d.length > 158) { d = d.slice(0, 155).replace(/\s+\S*$/, "").replace(/[,;:.\s]+$/, "") + "…"; return d; }
+  for (const x of extras) if ((d + " " + x).length <= 160) d += " " + x;
+  return d;
+}
+const TAIL = ["Free US shipping over $100.", "Small-run streetwear from Fort Worth, Texas.", "Returns within 14 days."];
 const money = n => "$" + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);
 const isOut = p => p.soldOut || (p.stock && p.sizes.every(s => !p.stock[s]));
 const setKey = p => p.set ? `${p.set}-${p.colorName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : null;
@@ -72,7 +82,7 @@ module.exports = async (req, res) => {
     if (!p) { status = 404; title = "Page not found | DARE"; }
     else {
       const out = isOut(p);
-      title = `${p.name}, ${p.colorName} | DARE`; desc = `${p.description} ${p.colorName}. $${p.price}.`;
+      title = `${p.name}, ${p.colorName} | DARE Streetwear`; desc = fitDesc(`${p.description} ${p.colorName}, $${p.price}.`, TAIL);
       if (p.image) image = new URL(p.image, origin).href;
       const images = [p.image, p.imageBack, ...(p.gallery || [])].filter(Boolean).map(s => new URL(s, origin).href);
       type = "product";
@@ -108,34 +118,44 @@ ${more.length ? `<section class="others"><h2>More pieces</h2><div class="wall">$
     if (ps.length < 2) { status = 404; title = "Page not found | DARE"; }
     else {
       const name = setName(ps[0].set);
-      title = `${name}, ${ps[0].colorName} | DARE`;
-      desc = `Matching set: ${ps.map(p => p.name).join(" + ")} in ${ps[0].colorName}. $${ps.reduce((a, p) => a + (p.setPrice ?? p.price), 0)} together.`;
+      title = `${name}, ${ps[0].colorName}: Matching Set | DARE Streetwear`;
+      desc = fitDesc(`Matching ${name.toLowerCase()} in ${ps[0].colorName}: ${ps.map(p => p.name).join(" + ")}, $${ps.reduce((a, p) => a + (p.setPrice ?? p.price), 0)} together.`, TAIL);
       if (ps[0].image) image = new URL(ps[0].image, origin).href;
       ld.push(crumbs([["Shop", "/"], [`${name}, ${ps[0].colorName}`, `/set/${id}`]]));
       body = `<section class="room"><h1>${esc(name)}, ${esc(ps[0].colorName)}</h1><p>${esc(desc)}</p><div class="wall">${ps.map(card).join("")}</div></section>`;
     }
   } else if (r === "shop") {
-    title = `${CATS[id] || "Shop"} | DARE`; url = `${origin}/shop/${encodeURIComponent(id || "")}`;
+    title = CATS[id] ? `${CAT_TITLE[id]} | DARE Streetwear` : "Shop | DARE"; url = `${origin}/shop/${encodeURIComponent(id || "")}`;
     if (!CATS[id]) status = 404;
     else {
-      desc = CAT_DESC[id];
+      desc = fitDesc(CAT_DESC[id], TAIL);
       ld.push(crumbs([["Shop", "/"], [CATS[id], `/shop/${id}`]]));
       body = grid(catalog.filter(p => p.category === id), id, `${CATS[id]}`);
     }
   } else if (r === "info") {
-    title = `${INFO[id] || "Info"} | DARE`; url = `${origin}/info/${encodeURIComponent(id || "")}`;
+    title = INFO[id] ? `${INFO_TITLE[id]} | DARE` : "Info | DARE"; url = `${origin}/info/${encodeURIComponent(id || "")}`;
     if (!INFO[id]) status = 404;
     else {
-      desc = INFO_DESC[id];
+      desc = fitDesc(INFO_DESC[id], ["Questions? Email darewareusa@gmail.com.", ...TAIL]);
+      const pageType = id === "contact" ? "ContactPage" : id === "faq" ? "FAQPage" : "WebPage";
+      if (pageType === "FAQPage" && infoHtml() && infoHtml().faq) {
+        const qa = [...infoHtml().faq[1].matchAll(/<h2>([\s\S]*?)<\/h2>\s*<p>([\s\S]*?)<\/p>/g)].map(m => ({ "@type": "Question", name: m[1].replace(/<[^>]+>/g, "").trim(), acceptedAnswer: { "@type": "Answer", text: m[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim() } }));
+        ld.push({ "@context": "https://schema.org", "@type": "FAQPage", url, mainEntity: qa });
+      } else ld.push({ "@context": "https://schema.org", "@type": pageType, name: INFO_TITLE[id], url, description: desc, publisher: { "@type": "Organization", name: "DARE", url: origin + "/" } });
       const pages = infoHtml();
       body = `<div class="info"><nav class="side" aria-label="Help">${Object.entries(INFO).map(([k, v]) => `<a href="/info/${k}"${k === id ? ' aria-current="page"' : ""}>${esc(v)}</a>`).join("")}</nav><article class="prose"><h1>${esc(INFO[id])}</h1>${pages && pages[id] ? pages[id][1].replace(/href="#\//g, 'href="/') : ""}</article></div>`;
     }
   }
-  else if (r === "about") { title = "About | DARE"; url = `${origin}/about`; desc = "DARE stands for Desired Ambitions Requires Execution. Small-run streetwear from Fort Worth, Texas."; body = ABOUT_HTML; }
+  else if (r === "about") {
+    title = "About DARE: Desired Ambitions Requires Execution"; url = `${origin}/about`; body = ABOUT_HTML;
+    desc = fitDesc("DARE stands for Desired Ambitions Requires Execution: clothing for people who finish what they start.", ["Small-run streetwear from Fort Worth, Texas.", "Every piece is made in a small run."]);
+    ld.push({ "@context": "https://schema.org", "@type": "AboutPage", name: title, url, description: desc, about: { "@type": "Organization", name: "DARE", alternateName: "Desired Ambitions Requires Execution", url: origin + "/", foundingLocation: "Fort Worth, Texas" } });
+  }
   else if (r === "order") { title = "Order status | DARE"; url = `${origin}/order`; }
   else if (r === "success") { title = "Order confirmed | DARE"; url = `${origin}/success`; }
   else { // home
-    title = "DARE | Desired Ambitions Requires Execution";
+    title = "DARE | Desired Ambitions Requires Execution | Streetwear";
+    desc = fitDesc(SITE_DESC, ["Small-run streetwear from Fort Worth, Texas.", "Free US shipping over $100."]);
     ld.push({ "@context": "https://schema.org", "@type": "WebSite", name: "DARE", url: origin + "/" });
     ld.push({ "@context": "https://schema.org", "@type": "Organization", name: "DARE", alternateName: "Desired Ambitions Requires Execution", url: origin + "/", logo: `${origin}/images/icon-512.png`, email: "darewareusa@gmail.com" });
     body = grid(catalog, null, "DARE — Desired Ambitions Requires Execution. Shop the collection.");
