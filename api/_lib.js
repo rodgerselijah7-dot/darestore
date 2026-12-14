@@ -27,7 +27,7 @@ const SALE = {
   name: "Markdown",
   percent: 25,
   start: "2026-12-14T00:00:00-06:00",
-  end: "2027-12-31T00:00:00-06:00",    // open-ended: set an end date (Central time) to stop it, or move start ahead to pause
+  end: "2026-12-14T00:00:00-06:00",    // ended Dec 14 when regular prices were lowered 15%
   categories: ["tops", "hoodies", "bottoms", "accessories"], // everything in the store
   banner: "Markdown: 25% off everything in the store.", // red bar under the menu
   note: "Marked down 25%.",                             // line under the price on product pages
