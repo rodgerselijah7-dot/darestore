@@ -442,7 +442,8 @@
       "Glitter print"
     ],
     "imageBack": "/images/products/hoodie-1454-bleached-back.jpg",
-    "pair": "1454-crewneck"
+    "pair": "1454-crewneck",
+    "soldOut": true
   },
   {
     "id": "crewneck-desired-ambitions",
@@ -500,7 +501,8 @@
       "Cotton fleece",
       "Oversized fit",
       "Screen-printed graphic, front and back"
-    ]
+    ],
+    "soldOut": true
   },
   {
     "id": "beanie-sparkle-mauve",
