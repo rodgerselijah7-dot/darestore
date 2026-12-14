@@ -1,4 +1,17 @@
 {
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "darestore.vercel.app"
+        }
+      ],
+      "destination": "https://darewear.store/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/",

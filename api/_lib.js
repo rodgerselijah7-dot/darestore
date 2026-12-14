@@ -55,6 +55,7 @@ async function saveCatalog(list) {
   const prev = await redis("GET", CAT_KEY);
   if (prev) { await redis("LPUSH", "catalog:history", prev); await redis("LTRIM", "catalog:history", 0, 19); }
   await redis("SET", CAT_KEY, JSON.stringify(list));
+  await redis("SET", CAT_KEY + ":updated", new Date().toISOString()).catch(() => {}); // sitemap lastmod
 }
 async function find(id, opts) { return (await getCatalog(opts)).find(p => p.id === id); }
 
