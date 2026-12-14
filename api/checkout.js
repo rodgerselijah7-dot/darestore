@@ -84,7 +84,6 @@ module.exports = async (req, res) => {
       phone_number_collection: { enabled: true },
       billing_address_collection: "auto",
       customer_creation: "always",
-      consent_collection: { promotions: "auto" }, // "Email me about new drops" checkbox; opt-ins join the Klaviyo list
       allow_promotion_codes: true,
       automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === "true" },
       expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
