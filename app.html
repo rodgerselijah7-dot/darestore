@@ -143,6 +143,8 @@ img,svg{max-width:100%;display:block}
 .plinth.duo{background:#fff;display:flex;align-items:center;justify-content:center;gap:2%;padding:0 3%}
 .plinth.duo .half{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:center;justify-content:center}
 .plinth.duo img.photo{width:100%;height:auto;aspect-ratio:1/1;max-height:none;object-fit:contain}
+.optin{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--grey);margin:4px 0 12px;cursor:pointer}
+.optin input{margin-top:2px;accent-color:var(--ink);width:16px;height:16px;flex:none}
 .salebar{background:#b3261e;color:#fff;text-align:center;font-size:14px;font-weight:600;letter-spacing:.02em;padding:10px 16px}
 .salebar a{color:#fff;text-decoration:underline}
 .salenote{color:#b3261e;margin:-20px 0 24px}
@@ -438,6 +440,7 @@ footer .check a{color:rgba(255,255,255,.75)}
   <div class="df" id="cartFoot">
     <div class="total"><span>Subtotal</span><span id="subtotal">$0</span></div>
     <p class="hint">Shipping and tax are calculated at checkout.</p>
+    <label class="optin"><input type="checkbox" id="optIn"> <span>Email me about new drops and sales</span></label>
     <div class="err" id="checkoutErr" role="alert"></div>
     <button class="btn wide" id="checkoutBtn">Check out</button>
     <div class="pay">Secure checkout by Stripe. Cards, Apple Pay and Google Pay.</div>
@@ -626,7 +629,7 @@ $("#checkoutBtn").onclick = async () => {
   btn.disabled = true; btn.textContent = "Opening secure checkout…";
   track("begin_checkout", { value: subtotal(), items: cart.map(l => ({ id: l.id, name: find(l.id).name, price: find(l.id).price, qty: l.qty })) });
   try {
-    const r = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: cart }) });
+    const r = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: cart, optIn: !!($("#optIn") && $("#optIn").checked) }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.url) throw new Error(d.error || "Checkout isn't available right now. Try again in a minute.");
     location.href = d.url;

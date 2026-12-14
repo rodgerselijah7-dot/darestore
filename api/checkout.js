@@ -89,7 +89,7 @@ module.exports = async (req, res) => {
       expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
       success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/?bag=open`,
-      metadata: { res: packRes(tracked).slice(0, 499), cart: lines.map(l => `${l.p.id}|${l.size}|${l.qty}`).join(",").slice(0, 499) }
+      metadata: { optin: body && body.optIn === true ? "1" : "0", res: packRes(tracked).slice(0, 499), cart: lines.map(l => `${l.p.id}|${l.size}|${l.qty}`).join(",").slice(0, 499) }
     });
     if (hasRedis() && tracked.length) await redis("SET", `res:${session.id}`, JSON.stringify(tracked), "EX", 7200).catch(() => {});
     return res.status(200).json({ url: session.url });

@@ -73,7 +73,8 @@ async function toKlaviyo(order, full) {
   for (const [n, i] of order.items.entries())
     await ev("Ordered Product", { OrderId: order.ref, ProductID: i.id, ProductName: i.name, Size: i.size, Quantity: i.qty, ImageURL: i.image, ProductURL: i.id ? `${site}/p/${i.id}` : site },
       { value: i.amount, uniqueId: `${order.ref}-${n}`, time });
-  if (full.consent && full.consent.promotions === "opt_in") await klaviyoSubscribe({ email: order.email }, "Checkout");
+  // the "Email me about new drops" box in the bag (or Stripe's own consent box, if that is ever turned on)
+  if ((full.metadata && full.metadata.optin === "1") || (full.consent && full.consent.promotions === "opt_in")) await klaviyoSubscribe({ email: order.email }, "Checkout");
 }
 function fmtAddr(o) {
   const a = o.address || {};
