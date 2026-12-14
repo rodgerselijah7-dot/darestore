@@ -24,11 +24,13 @@ const CAT_KEY = "catalog";
    Applies only while now is between start and end. Storefront and checkout read prices through
    getCatalog({ sale: true }); the admin page never does, so saved prices stay the regular ones. */
 const SALE = {
-  name: "Thanksgiving & Black Friday Sale",
+  name: "Markdown",
   percent: 25,
-  start: "2026-11-26T00:00:00-06:00",  // midnight Thanksgiving, Central time
-  end: "2026-11-28T00:00:00-06:00",    // midnight Friday night (end of Black Friday)
-  categories: ["tops", "hoodies", "bottoms"], // clothing only, not accessories
+  start: "2026-12-14T00:00:00-06:00",
+  end: "2027-12-31T00:00:00-06:00",    // open-ended: set an end date (Central time) to stop it, or move start ahead to pause
+  categories: ["tops", "hoodies", "bottoms", "accessories"], // everything in the store
+  banner: "Markdown: 25% off everything in the store.", // red bar under the menu
+  note: "Marked down 25%.",                             // line under the price on product pages
 };
 const saleActive = (now = Date.now()) => now >= Date.parse(SALE.start) && now < Date.parse(SALE.end);
 const off = n => Math.round(n * (100 - SALE.percent)) / 100;
@@ -36,7 +38,7 @@ function applySale(list) {
   if (!saleActive()) return list;
   return list.map(p => {
     if (!SALE.categories.includes(p.category)) return p;
-    const q = { ...p, was: p.price, price: off(p.price), sale: { name: SALE.name, percent: SALE.percent, ends: SALE.end } };
+    const q = { ...p, was: p.price, price: off(p.price), sale: { name: SALE.name, percent: SALE.percent, ends: SALE.end, banner: SALE.banner, note: SALE.note } };
     if (p.setPrice != null) q.setPrice = off(p.setPrice);
     return q;
   });

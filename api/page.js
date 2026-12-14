@@ -59,7 +59,7 @@ const ABOUT_HTML = `<section class="narrow"><h1>About</h1>
 <h2>The collection</h2><p>Every piece is made in a small run. When it's gone, it's usually gone.</p></section>`;
 
 const card = p => `<a class="work" href="/p/${encodeURIComponent(p.id)}"><div class="plinth">${p.image ? `<img class="photo" src="${esc(p.image)}" alt="${esc(p.name)}, ${esc(p.colorName)}" loading="lazy">` : ""}</div>
-<div class="label"><div class="t">${esc(p.name)}</div><div class="m">${esc(p.colorName)}</div><div class="p">${isOut(p) ? "Sold out" : money(p.price)}</div></div></a>`;
+<div class="label"><div class="t">${esc(p.name)}</div><div class="m">${esc(p.colorName)}</div><div class="p">${isOut(p) ? "Sold out" : (p.was > p.price ? `<s>${money(p.was)}</s>` : "") + money(p.price)}</div></div></a>`;
 const catNav = cur => `<div class="filters-scroll"><nav class="filters" aria-label="Categories"><a href="/" aria-current="${!cur}">All</a>${Object.entries(CATS).map(([k, v]) => `<a href="/shop/${k}" aria-current="${k === cur}">${v}</a>`).join("")}</nav></div>`;
 const grid = (list, cur, h1) => `<section class="room" aria-label="Shop">${h1 ? `<h1 class="sr">${esc(h1)}</h1>` : ""}<div class="room-head">${catNav(cur)}</div>
 <div class="wall">${list.map(card).join("")}</div></section>`;
