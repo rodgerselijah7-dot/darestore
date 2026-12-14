@@ -704,7 +704,7 @@ function track(ev, d = {}) {
     const value = d.value ?? items.reduce((a, i) => a + i.price * (i.qty || 1), 0);
     const ga = items.map(i => ({ item_id: i.id, item_name: i.name, price: i.price, quantity: i.qty || 1 }));
     const fbMap = { view_item: "ViewContent", add_to_cart: "AddToCart", begin_checkout: "InitiateCheckout", purchase: "Purchase", sign_up: "Lead" };
-    const kMap = { view_item: "Viewed Product", add_to_cart: "Added to Cart", begin_checkout: "Started Checkout", purchase: "Placed Order" };
+    const kMap = { view_item: "Viewed Product", add_to_cart: "Added to Cart", begin_checkout: "Started Checkout" }; // Placed Order is sent by the server (api/stripe-webhook.js)
     if (window.gtag) gtag("event", ev, { currency: "USD", value, items: ga, transaction_id: d.ref });
     if (window.fbq && fbMap[ev]) fbq("track", fbMap[ev], { currency: "USD", value, content_ids: items.map(i => i.id), content_type: "product" }, d.ref ? { eventID: d.ref } : undefined);
     if (window.va) window.va("event", { name: ev, data: { value } });

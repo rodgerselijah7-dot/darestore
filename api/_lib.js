@@ -191,4 +191,27 @@ async function rateLimit(key, limit, windowSeconds) {
   return { ok: n <= limit, remaining: Math.max(0, limit - n) };
 }
 
-module.exports = { SALE, saleActive, storeImage, IMG_TYPES, BASE_CATALOG, getCatalog, saveCatalog, find, SITE, hasRedis, readJson, redis, stockTable, reserve, release, packRes, unpackRes, stripe, verifyStripe, sendEmail, readRaw, readJson, refOf, clientIp, rateLimit };
+/* ---------- Klaviyo (server side) ----------
+   Uses Klaviyo's client API with the public key, the same key the storefront already uses,
+   so no secret is needed. Failures are logged and never block an order. */
+const KLAVIYO = { publicKey: process.env.KLAVIYO_PUBLIC_KEY || "R269ky", listId: process.env.KLAVIYO_LIST_ID || "VnhTpw" };
+async function klaviyoPost(path, body) {
+  try {
+    const r = await fetch(`https://a.klaviyo.com/client/${path}/?company_id=${encodeURIComponent(KLAVIYO.publicKey)}`, {
+      method: "POST", headers: { "Content-Type": "application/json", accept: "application/json", revision: "2025-01-15" }, body: JSON.stringify(body) });
+    if (!r.ok) console.error("klaviyo", path, r.status, (await r.text()).slice(0, 300));
+    return r.ok;
+  } catch (e) { console.error("klaviyo", path, e.message); return false; }
+}
+const kProfile = p => ({ data: { type: "profile", attributes: Object.fromEntries(Object.entries(p).filter(([, v]) => v)) } });
+function klaviyoEvent(name, profile, properties, { value, uniqueId, time } = {}) {
+  return klaviyoPost("events", { data: { type: "event", attributes: {
+    properties, metric: { data: { type: "metric", attributes: { name } } }, profile: kProfile(profile),
+    ...(value != null ? { value } : {}), ...(uniqueId ? { unique_id: uniqueId } : {}), ...(time ? { time } : {}) } } });
+}
+function klaviyoSubscribe(profile, source) {
+  return klaviyoPost("subscriptions", { data: { type: "subscription", attributes: { custom_source: source, profile: kProfile(profile) },
+    relationships: { list: { data: { type: "list", id: KLAVIYO.listId } } } } });
+}
+
+module.exports = { klaviyoEvent, klaviyoSubscribe, SALE, saleActive, storeImage, IMG_TYPES, BASE_CATALOG, getCatalog, saveCatalog, find, SITE, hasRedis, readJson, redis, stockTable, reserve, release, packRes, unpackRes, stripe, verifyStripe, sendEmail, readRaw, readJson, refOf, clientIp, rateLimit };
